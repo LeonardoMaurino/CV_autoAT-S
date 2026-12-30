@@ -1,12 +1,12 @@
 # CV_autoAT-S
 
-Um bot que caça vagas de tecnologia no LinkedIn logo que elas são publicadas e prepara um currículo sob medida para o ATS de cada uma. Feito com n8n, Python e uma enorme preguiça de montar currículo. XD
+Um bot que caça vagas de tecnologia logo que elas são publicadas (LinkedIn, Indeed, Gupy, GitHub, quadros de empresas e sites de vaga remota), prepara um currículo sob medida para o ATS de cada uma e, quando a vaga pede currículo por e-mail, manda a candidatura com o currículo adaptado pelo Claude. Feito com n8n, Python, Claude Code e uma enorme preguiça de montar currículo. XD
 
 ![Relatório semanal gerado pelo bot](docs/relatorio-semanal.png)
 
 ## Por que existe
 
-Hoje o RH usa IA para filtrar candidatos (os famosos ATS) e o candidato usa IA para escrever o currículo. Só que é muito mais fácil achar ferramenta de análise de currículo do que de personalização para o ATS. O CV_autoAT-S tenta nivelar esse jogo: acha a vaga cedo, descobre o que o ATS dela vai procurar e entrega o prompt pronto para gerar o currículo.
+Hoje o RH usa IA para filtrar candidatos (os famosos ATS) e o candidato usa IA para escrever o currículo. Só que é muito mais fácil achar ferramenta de análise de currículo do que de personalização para o ATS. O CV_autoAT-S tenta nivelar esse jogo: acha a vaga cedo, descobre o que o ATS dela vai procurar, entrega o prompt pronto para gerar o currículo e, quando dá, já manda a candidatura.
 
 E chegar cedo faz diferença: no primeiro mês, **77% das vagas de tecnologia ainda estavam com até 25 candidatos** quando o bot encontrou.
 
@@ -30,7 +30,7 @@ E chegar cedo faz diferença: no primeiro mês, **77% das vagas de tecnologia ai
 - **Alerta de erro**: se alguma coisa quebrar, chega um aviso no Telegram.
 - **Apify sem crédito não derruba o bot**: se o Apify recusar uma coleta (sem crédito, limite de uso, token vencido), o bot segue com as outras fontes (GitHub, Indeed, posts) e avisa no Telegram **uma vez por dia**, com o motivo, em vez de parar e mandar um alerta de erro a cada rodada.
 
-O currículo em si sai de um Gem do Gemini que já conhece o seu currículo: você cola o prompt e recebe o CV em LaTeX, pronto para virar PDF. A IA ficou fora do n8n de propósito: os modelos gratuitos dentro do fluxo entregavam bem menos qualidade.
+Pras vagas que chegam no Telegram, o currículo sai de um Gem do Gemini que já conhece o seu currículo: você cola o prompt e recebe o CV em LaTeX, pronto para virar PDF. Pras candidaturas por e-mail, quem adapta é o seu Claude Code, pela assinatura (veja "Currículo sob medida pelo Claude" acima). Nos dois casos a IA ficou fora do n8n de propósito: os modelos gratuitos dentro do fluxo entregavam bem menos qualidade, e o n8n só confere o que a IA escreveu.
 
 ## Como funciona
 
@@ -38,8 +38,11 @@ O currículo em si sai de um Gem do Gemini que já conhece o seu currículo: voc
 flowchart LR
   A["Agendamento<br/>a cada 30 min"] --> B["Config<br/>buscas, janela, áreas, perfil"]
   B -->|"alguns horários"| K["Apify<br/>posts de recrutador"]
-  K --> C
-  B --> C["Apify<br/>LinkedIn Jobs Scraper"]
+  K --> S["GitHub<br/>repositórios de vagas"]
+  B --> S
+  S -->|"alguns horários"| X["Remotas e quadros<br/>Himalayas, Jobicy, RemoteOK,<br/>Greenhouse, Lever, Ashby"]
+  X -->|"alguns horários"| Y["Apify<br/>Gupy e Indeed"]
+  Y --> C["Apify<br/>LinkedIn Jobs Scraper"]
   C --> D["Vagas novas<br/>filtro e deduplicação"]
   D --> E["Monta prompt<br/>ATS, nota, mensagem pro recrutador"]
   E --> F["Google Docs<br/>prompt da vaga"]
@@ -47,6 +50,8 @@ flowchart LR
   G -->|"vaga sem e-mail"| L["Site da empresa<br/>página inicial + carreiras"]
   L --> I
   G --> I["Monta e-mail<br/>e-mail da vaga + carta"]
+  I -->|"sem e-mail"| U["Hunter, Tomba, Snov<br/>+ verificador"]
+  U --> I
   I -->|"vaga pede currículo por e-mail"| J["Gmail<br/>carta + currículo do Drive"]
   I --> Z["Decide o aviso<br/>urgente ou resumo?"]
   J --> Z
@@ -141,12 +146,17 @@ docker/
 | [Apify](https://apify.com) – `curious_coder/linkedin-jobs-scraper` | coleta as vagas do LinkedIn |
 | [Apify](https://apify.com) – `valig/indeed-jobs-scraper` | coleta as vagas do Indeed Brasil (opcional) |
 | [Apify](https://apify.com) – `yugenox/linkedin-post-search` | busca posts de recrutador (pelo Google, sem login) |
+| [Apify](https://apify.com) – `abotapi/gupy-io-scraper` | coleta as vagas da Gupy (opcional, pago por vaga) |
+| [Himalayas](https://himalayas.app), [Jobicy](https://jobicy.com), [RemoteOK](https://remoteok.com) e os quadros do Greenhouse, Lever e Ashby | vagas remotas e de empresas, de graça (opcional) |
+| API do GitHub | vagas das issues dos repositórios da comunidade |
+| [Hunter](https://hunter.io), [Tomba](https://tomba.io), [Snov](https://snov.io), [ZeroBounce](https://zerobounce.net) e [Skrapp](https://skrapp.io) | acham e conferem o e-mail do RH quando a vaga não traz (opcional, planos grátis) |
 | Google Sheets e Google Docs | planilha de vagas e um doc com o prompt de cada uma |
 | Gmail e Google Drive | manda a candidatura, com o PDF do currículo (que fica no Drive) em anexo |
 | Bot do Telegram | entrega as vagas, o relatório e os alertas no celular |
 | Gemini (Gem) | gera o currículo em LaTeX a partir do prompt |
 | Claude Code + MCP Server Trigger do n8n | adapta o currículo de cada candidatura por e-mail (opcional) |
 | [Gotenberg](https://gotenberg.dev) (Docker) | transforma o currículo em HTML num PDF |
+| Node.js 18+ | a ponte que acorda o Claude Code no seu PC |
 
 ## Como rodar
 
@@ -155,7 +165,7 @@ docker/
    docker compose up -d --build
    ```
    O n8n fica em http://localhost:5678. Os dois containers sobem sozinhos quando o Docker inicia.
-2. **Importe os três workflows** da pasta `workflows` no n8n.
+2. **Importe os workflows** da pasta `workflows` no n8n: o principal, o relatório semanal e o alerta de erro. O do currículo (`cv-autoats-curriculo.json`) é opcional e tem o passo dele (14).
 3. **Escolha as credenciais** em cada nó: Apify, Google Sheets, Google Docs, Google Drive, Gmail e Telegram. As do Google podem usar o mesmo projeto do Google Cloud; só ative nele a Gmail API e a Google Drive API.
 4. **Crie a planilha** com estas colunas (repare no espaço no fim de `Job Title ` e `No Aplicants `): `Job Post Link`, `Job Title `, `Seniority Level`, `Posted At`, `Company Name`, `Company Website`, `Salary`, `No Aplicants `, `Description`, `prompt`, `titulo CV`. Selecione ela nos nós do Google Sheets.
 5. **Preencha o que é seu:**
@@ -174,26 +184,27 @@ docker/
 7. **Vagas do GitHub**: já vêm ligadas (`github` no Config). Dá pra tirar ou pôr repositórios em `repos`.
 8. **Hunter** (opcional): crie uma conta grátis em hunter.io, ponha a chave numa credencial "Hunter API" no nó **Hunter** e ligue `hunter.ativo` no Config. Pra reserva, crie uma conta grátis no Snov.io, ponha o client id e o secret numa credencial "OAuth2 API" (grant type *Client Credentials*, token URL `https://api.snov.io/v1/oauth/access_token`) no nó **Snov** e ligue `snov.ativo`. Pro Tomba.io, uma credencial "Custom Auth" com os cabeçalhos `X-Tomba-Key` e `X-Tomba-Secret` no nó **Tomba**, e `tomba.ativo`. Pro Skrapp, uma credencial "Header Auth" com o cabeçalho `X-Access-Key` no nó **Verifica no Skrapp**, e `skrapp.ativo`. Pra ZeroBounce (100 por mês com conta de e-mail de empresa ou faculdade), uma credencial "Query Auth" com o parâmetro `api_key` no nó **Verifica na ZeroBounce**, e `zerobounce.ativo`.
 9. **Vagas remotas** (opcional, grátis): `remotas.ativo: true` no Config. Em `buscas` ficam as palavras que o Himalayas e o Jobicy pesquisam, em `palavras` as que o título da vaga precisa ter, e em `quadros` as empresas (`{ site: 'greenhouse', empresa: 'stone', nome: 'Stone' }`; `site` é `'greenhouse'`, `'lever'` ou `'ashby'`, e o apelido é o fim do endereço `boards.greenhouse.io/<apelido>`, `jobs.lever.co/<apelido>` ou `jobs.ashbyhq.com/<apelido>`; `estrito: true` pra empresa global). Pra descobrir quais empresas têm quadro e vaga no Brasil, rode `python ferramentas/sonda_quadros.py nubank stone ...` (poucos apelidos por vez). Não precisa de credencial nenhuma.
-9a. **Gupy** (opcional, pago por vaga): `gupy.ativo: true` no Config, com os `horas`, as `buscas` e os limites (`maxPorBusca`, `maxPorRodada`, `diasMax`). Usa a mesma credencial do Apify, no nó "Gupy vagas". O custo é de uns US$ 1 por mil vagas entregues (com 3 buscas de 8 vagas, 2 vezes por dia, dá uns US$ 1,5 por mês); confira em Billing no painel do Apify. Pra acompanhar empresas específicas, ponha o nome **exato** da página de carreiras em `empresas` (confira com `python ferramentas/teste_gupy_empresas.py "PagBank" "Itaú Unibanco"`: nome incompleto como "Itaú" traz vagas de outras empresas, nome que não existe derruba a execução, e junto com uma palavra de busca o ator ignora as empresas).
-9c. **Avisos por urgência** (opcional): `avisos.ativo: true` no Config. `notaUrgente` (75 por padrão) é a nota a partir da qual a vaga com até 25 candidatos vai na hora; `resumoHoras` são os horários do resumo (ele sai na rodada das :30, depois das buscas por horário das :00); `silencioDe` e `silencioAte` as horas sem som; `naHora` os nomes (da lista `interessados`) que querem a vaga marcada na hora, sem esperar. Pra escolher a nota de corte, olhe quantas vagas por dia passam dela: com 75, foram ~15 das ~70 por dia.
-9b. **Indeed** (opcional, pago): `indeed.ativo: true` no Config, com os `horas`, o `local` e as `buscas`. Usa a mesma credencial do Apify. `maxPorRodada` (10) é o máximo de vagas **coletadas** por passada: o bot divide entre as buscas (10 em 6 buscas = 2, 2, 2, 2, 1, 1; as primeiras da lista ficam com 1 a mais quando não dá certo), e só entra vaga da sua área e do seu nível que ainda não apareceu. Pra ver mais, suba o número (cada vaga a mais custa ~US$ 0,0001, mas vira mais mensagem no Telegram).
-10. **Posts de recrutador** (opcional), na parte `posts` do Config: `ativo: true`, os `horas` em que roda (a rodada da hora cheia) e as `buscas` (todas as palavras precisam estar no post; "aspas" é frase exata). O nó "LinkedIn posts" usa a mesma credencial do Apify.
-11. **Currículo sob medida pelo Claude** (opcional; precisa do [Claude Code](https://claude.com/claude-code) logado no PC):
+10. **Gupy** (opcional, pago por vaga): `gupy.ativo: true` no Config, com os `horas`, as `buscas` e os limites (`maxPorBusca`, `maxPorRodada`, `diasMax`). Usa a mesma credencial do Apify, no nó "Gupy vagas". O custo é de uns US$ 1 por mil vagas entregues (com 3 buscas de 8 vagas, 2 vezes por dia, dá uns US$ 1,5 por mês); confira em Billing no painel do Apify. Pra acompanhar empresas específicas, ponha o nome **exato** da página de carreiras em `empresas` (confira com `python ferramentas/teste_gupy_empresas.py "PagBank" "Itaú Unibanco"`: nome incompleto como "Itaú" traz vagas de outras empresas, nome que não existe derruba a execução, e junto com uma palavra de busca o ator ignora as empresas).
+11. **Indeed** (opcional, pago): `indeed.ativo: true` no Config, com os `horas`, o `local` e as `buscas`. Usa a mesma credencial do Apify. `maxPorRodada` (10) é o máximo de vagas **coletadas** por passada: o bot divide entre as buscas (10 em 6 buscas = 2, 2, 2, 2, 1, 1; as primeiras da lista ficam com 1 a mais quando não dá certo), e só entra vaga da sua área e do seu nível que ainda não apareceu. Pra ver mais, suba o número (cada vaga a mais custa ~US$ 0,0001, mas vira mais mensagem no Telegram).
+12. **Avisos por urgência** (opcional): `avisos.ativo: true` no Config. `notaUrgente` (75 por padrão) é a nota a partir da qual a vaga com até 25 candidatos vai na hora; `resumoHoras` são os horários do resumo (ele sai na rodada das :30, depois das buscas por horário das :00); `silencioDe` e `silencioAte` as horas sem som; `naHora` os nomes (da lista `interessados`) que querem a vaga marcada na hora, sem esperar. Pra escolher a nota de corte, olhe quantas vagas por dia passam dela: com 75, foram ~15 das ~70 por dia.
+13. **Posts de recrutador** (opcional), na parte `posts` do Config: `ativo: true`, os `horas` em que roda (a rodada da hora cheia) e as `buscas` (todas as palavras precisam estar no post; "aspas" é frase exata). O nó "LinkedIn posts" usa a mesma credencial do Apify.
+14. **Currículo sob medida pelo Claude** (opcional; precisa do [Claude Code](https://claude.com/claude-code) logado no PC):
     - suba o conversor de PDF na mesma rede do n8n: `docker run -d --name gotenberg --network <rede do n8n> --restart unless-stopped --memory 1g gotenberg/gotenberg:8`;
     - copie `curriculo-base.exemplo.json` para `curriculo-base.json` (fora do repositório) com o seu currículo **mestre**: o máximo de material verdadeiro (competências, tópicos, projetos), porque o Claude escolhe e reescreve a partir dele, mas só pode afirmar o que estiver nele. Em `termos` ficam o `nome`, o `equivale` (outros nomes pro mesmo assunto), o `nivel` (`usei` ou `estudo`: o que você só estuda não entra em resumo, tópico nem carta, só na linha "Em estudo") e o `onde` (os ids das experiências e projetos em que você usou: é o que impede a ferramenta de um projeto de aparecer em outro). Nos projetos, `papel` e `cuidados` dizem como você quer ser descrito (o Claude segue; o código não confere) e `codigo` e `cliente` são anotações privadas que o Claude nem vê, assim como qualquer chave que comece com `_`. Um base sem `termos` continua funcionando como antes (o Claude só escolhe e reordena). Em `titulos` ficam os cargos que ele pode pôr no topo (só os que são verdade) e em `palavras_extras`, palavras que o resumo pode usar além das que já estão no currículo. Cole o conteúdo no lugar do exemplo nos nós **Monta currículo** e **curriculo_base** do workflow do currículo. Pra vaga em inglês, faça o mesmo com `curriculo-base.exemplo.en.json` (use os **mesmos ids** de grupos, experiências e projetos; só os textos mudam) e cole no lugar do `null` do currículo em inglês nesses dois nós; sem ele, vaga em inglês usa o português. Opcional: `email.curriculoEn` no Config, o PDF em inglês que vai nas vagas em inglês quando o Claude não adapta;
     - importe `cv-autoats-curriculo.json`. Crie uma credencial "Bearer Auth" com um token aleatório no nó **MCP do currículo**, ponha Drive, Gmail e Telegram nos outros nós e publique (ele também cria a tabela `candidaturas` na primeira rodada);
     - na pasta `ponte`, copie `ponte.config.exemplo.json` para `ponte.config.json`, com um `segredo` aleatório e o mesmo token do MCP, e rode `node ponte.js` (deixe ligado: `iniciar-ponte.bat` abre numa janela; pra iniciar sozinho com o Windows, ponha um atalho de `iniciar-ponte-oculto.vbs` na pasta Inicializar, `Win+R` → `shell:startup`; se o Node não estiver em `C:\Program Files\nodejs`, ajuste o caminho no `.vbs`);
     - no workflow principal, crie uma credencial "Header Auth" (`x-ponte-segredo` = o segredo) no nó **Acorda o Claude** e ligue `curriculo.ativo` no Config. Se o n8n não estiver no Docker Desktop, troque `host.docker.internal` em `curriculo.ponte`;
     - **rede**: a ponte só aceita pedidos da rede local ou do Docker e exige o segredo, mas deixe a porta 8787 liberada só pra rede privada no Firewall. O `docker-compose.yml` publica o n8n (5678) em todas as interfaces: se você não acessa de outro aparelho, use `127.0.0.1:5678:5678`, porque o token do MCP é a única proteção do endpoint na rede local;
+    - **se o Claude perder o login** (a sessão da assinatura vence de tempos em tempos), a ponte continua no ar, mas cada pedido falha na hora com "OAuth session expired" e a candidatura só sai com o PDF de sempre depois do prazo. O sinal é a vaga entrar na fila e nenhum rascunho aparecer: olhe o `ponte/ponte.log` e, se for isso, rode `claude` num terminal e digite `/login`;
     - pra conversar com a fila no Claude Desktop ou no Claude Code ("refaz o currículo da vaga X destacando n8n"), adicione o mesmo servidor MCP: `claude mcp add --transport http n8n http://localhost:5678/mcp/cv-autoats-curriculo --header "Authorization: Bearer <token>"`.
-12. **Ligue o alerta**: no workflow principal e no relatório, em *Settings → Error Workflow*, escolha "CV_autoAT-S - alerta de erro".
-13. **Publique os workflows.** No n8n 2.x o workflow de alerta também precisa estar publicado, senão ele não roda.
+15. **Ligue o alerta**: no workflow principal e no relatório, em *Settings → Error Workflow*, escolha "CV_autoAT-S - alerta de erro".
+16. **Publique os workflows.** No n8n 2.x o workflow de alerta também precisa estar publicado, senão ele não roda.
 
 Para ver o relatório sem mandar nada no grupo, abra http://localhost:5678/webhook/relatorio-semanal.
 
 ## Custo
 
-Dá para rodar de graça: o n8n é self-hosted, e Google, Telegram e o Gemini não cobram nesse uso. A única parte paga é o Apify, que dá **US$ 5 de crédito por mês** no plano gratuito, e o ator cobra **US$ 0,002 por vaga** (valores de outubro de 2026). Isso dá umas 2.500 vagas por mês. No ritmo de ~5 vagas por rodada, cabem umas 250 horas de bot ligado por mês, cerca de 8 horas por dia. O e-mail sai pelo Gmail, sem custo, com no máximo `maxPorDia` candidaturas por dia (10 por padrão). A busca de posts cobra **US$ 0,004 por post** mais a busca no Google (~US$ 0,0025 por página); como vem pouco post, as 4 buscas em 2 horários por dia ficam em uns poucos dólares por mês. Abrir o site da empresa e ler as vagas do GitHub não custa nada. O Indeed cobra ~US$ 0,10 a cada mil vagas mais o uso do Apify em cada busca (6 buscas, 7 vezes por dia, 10 vagas coletadas por passada); confira o gasto real no painel do Apify na primeira semana (Billing) e, se quiser, trave um gasto máximo mensal em Limits. Se o crédito acabar, o bot continua com GitHub, Indeed e posts e avisa no Telegram uma vez por dia; conta grátis sem cartão só bloqueia as coletas até o mês virar.
+Dá para rodar de graça: o n8n é self-hosted, e Google, Telegram e o Gemini não cobram nesse uso. A única parte paga é o Apify, que dá **US$ 5 de crédito por mês** no plano gratuito, e o ator cobra **US$ 0,002 por vaga** (valores de outubro de 2026). Isso dá umas 2.500 vagas por mês. No ritmo de ~5 vagas por rodada, cabem umas 250 horas de bot ligado por mês, cerca de 8 horas por dia. O e-mail sai pelo Gmail, sem custo, com no máximo `maxPorDia` candidaturas por dia (10 por padrão). A busca de posts cobra **US$ 0,004 por post** mais a busca no Google (~US$ 0,0025 por página); como vem pouco post, as 4 buscas em 2 horários por dia ficam em uns poucos dólares por mês. Abrir o site da empresa e ler as vagas do GitHub não custa nada. O Indeed cobra ~US$ 0,10 a cada mil vagas mais o uso do Apify em cada busca (6 buscas, 7 vezes por dia, 10 vagas coletadas por passada); confira o gasto real no painel do Apify na primeira semana (Billing) e, se quiser, trave um gasto máximo mensal em Limits. Se o crédito acabar, o bot continua com GitHub, as vagas remotas e os quadros de empresas e avisa no Telegram uma vez por dia; conta grátis sem cartão só bloqueia as coletas do Apify (LinkedIn, Indeed, Gupy e posts) até o mês virar. A Gupy sai por ~US$ 1 a cada mil vagas (umas 50 vagas por dia, ~US$ 1,5 por mês). As vagas remotas, os quadros de empresas e os planos grátis do Hunter, Tomba, Snov, ZeroBounce e Skrapp não custam nada. O currículo adaptado pelo Claude usa a sua assinatura do Claude, sem cobrança por API; ele divide o limite de uso com o que você faz no Claude, e quando o limite acaba a candidatura sai com o PDF de sempre.
 
 ## Aprendizados (as partes divertidas)
 
@@ -216,13 +227,14 @@ Dá para rodar de graça: o n8n é self-hosted, e Google, Telegram e o Gemini n�
 - **Coletar 90 pra mostrar 10.** O Indeed pedia 15 vagas por busca (6 buscas) e só cabiam uns 10 por rodada: num dia real, de 176 vagas coletadas em 3 passadas, 127 nunca chegaram ao Telegram. Agora o máximo coletado é o que pode ser mostrado (`indeed.maxPorRodada`, 10 por padrão, dividido entre as buscas), com filtro de área e nível e limite próprio.
 - **Fonte nova disputava vaga com as antigas.** O limite de 10 vagas por rodada dava prioridade às do LinkedIn, e na primeira rodada real as remotas ocuparam as vagas que sobraram e as 5 da Gupy ficaram de fora (e a Gupy só roda 2 vezes por dia, então perder a vez dói). Como as remotas e a Gupy já têm limite próprio por passada (`maxPorRodada`), elas não entram mais na conta dos 10: reproduzindo a rodada real, passaram de 10 para 23 vagas.
 - **Post de vaga é pouco, mas certeiro.** A busca de posts sem login passa pelo Google, que mostra poucos posts do LinkedIn e com horas de atraso. Na semana de teste vieram 2 posts, e um era uma vaga de AI Engineer com e-mail do recrutador.
-
 - **Banco não é vaga remota.** O primeiro texto das vagas dos quadros de empresas dizia "Remoto" para todas, e a nota de compatibilidade acreditava: a vaga de um banco com trabalho presencial saía "remoto ✓". Agora a modalidade vem do que o quadro diz (a Ashby e o Lever informam; no Greenhouse vale o local, o título e o texto da vaga) e, quando ele não diz, a nota fica em "modalidade ?". A mensagem também deixou de chamar a vaga de empresa de "vaga remota".
 - **"Remote" sem país não serve.** No quadro da Coinbase, 192 das 232 vagas passavam no filtro de local ("Remote - USA", "Remote - India"...) e só 3 eram do Brasil. Por isso empresa global entra com `estrito: true`, que só aceita vaga que cita o Brasil, a América Latina ou o mundo todo; "Remote" sozinho e "Americas" (que inclui os EUA) ficam de fora.
 - **Quadro de empresa pesa.** Cada quadro devolve a descrição de todas as vagas abertas: de 0,1 MB (Jusbrasil) a 13 MB (OpenAI, 813 vagas), e o n8n guarda isso no histórico de cada execução. Com os 8 quadros que já havia, a rodada das 18h pesava 13 MB; os 11 novos somariam mais 16 MB, duas vezes por dia, por 14 dias. Por isso os quadros só rodam uma vez por dia (`horasQuadros`) e deixei de fora os que pesam muito pra pouca vaga no Brasil (OpenAI, Coinbase).
 - **A mesma vaga voltava depois de 30 dias.** O bot lembra por 30 dias de cada vaga que já mostrou, mas o quadro de empresa aceitava vaga publicada há até 45: uma vaga vista aos 5 dias saía da memória aos 35 e voltava como nova até os 45. Agora a janela dos quadros é de 30 dias.
 - **A Gupy por empresa pede o nome exato.** O ator aceita uma lista de empresas (`companies`), mas ela não vale junto com uma palavra de busca (ele ignora as empresas e traz o que achar), "Itaú" e "Vivo" trazem vagas de outras empresas e um nome que não existe derruba a execução inteira. Testei 28 nomes: casaram `Itaú Unibanco`, `PagBank`, `Porto`, `Safra` e `Ambev`.
 - **Perguntar demais bloqueia.** A sonda de quadros (`sonda_quadros.py`) fez 656 pedidos em poucos minutos, e a Workable (Cloudflare) respondeu 429 a tudo depois disso. Nenhuma das ~160 empresas que testei devolveu vaga pela Workable (antes do bloqueio, a resposta vinha vazia até pra quem tem quadro lá), então ela ficou de fora até alguém achar uma empresa que a use.
+- **O Claude deslogado falha calado.** Num dia a sessão do Claude Code venceu ("OAuth session expired") e, por quase um dia, cada candidatura que chegava na fila acordava a ponte, o Claude falhava em 1 segundo e nada aparecia no Gmail. O bot em si seguia normal e o plano B (o PDF de sempre depois do prazo) existe justamente pra isso, mas só o log da ponte mostrava o erro. Bastou rodar `claude` e `/login`, e a vaga que estava esperando saiu em 42 segundos.
+- **78 nós não cabem a olho.** Com cada fonte e cada busca de e-mail virando um nó, o desenho do workflow principal ficou com nós em cima dos textos dos stickies e até dois nós na mesma posição. Agora o desenho sai de um script: cada assunto é um quadro com o texto no topo e os nós numa grade abaixo, em faixas horizontais na ordem do fluxo, e uma conferência barra qualquer nó em cima de outro ou de texto. O script só mexe nas posições, então o que roda continua igual.
 - **O Telegram conta o texto que se vê.** O limite de 4096 caracteres vale depois de tirar as tags e o endereço dos links, e o endereço de uma vaga do LinkedIn tem 150 caracteres. Contando o texto cru, o resumo de 120 vagas virava 11 mensagens; contando o que se vê, 4.
 
 ## Próximos passos
@@ -231,6 +243,7 @@ Dá para rodar de graça: o n8n é self-hosted, e Google, Telegram e o Gemini n�
 - Canais de vagas no Telegram.
 - Candidatura direta nas vagas da Gupy (hoje o bot só avisa, porque lá não dá pra se candidatar por e-mail).
 - Um modelo de machine learning (TF-IDF + regressão logística) que estima a chance de uma vaga te interessar, treinado com as suas marcações na planilha.
+- Avisar no Telegram quando a ponte do Claude falhar (login vencido, limite de uso), em vez de só escrever no log.
 - Cobrir o período em que o PC ficou desligado.
 - Rodar numa máquina sempre ligada.
 
