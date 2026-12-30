@@ -69,6 +69,16 @@ flowchart LR
   S["Toda segunda 9h"] --> P["Google Sheets"] --> R["Python<br/>pandas + matplotlib"] --> T["Telegram<br/>imagem + resumo"]
 ```
 
+### No n8n
+
+O workflow principal, em três faixas: em cima a coleta de vagas (LinkedIn, posts de recrutador, GitHub, vagas remotas, Gupy e Indeed), no meio o prompt, a planilha, o site da empresa e o Telegram, e embaixo o e-mail pro recrutador com a busca de endereço (Hunter, Tomba, Snov e verificação).
+
+![Workflow principal no n8n](docs/workflow-principal.png)
+
+O workflow do currículo: em cima, a rotina de 10 em 10 minutos e o servidor MCP com as 4 ferramentas que o Claude usa; embaixo, numa linha só, o pedido, a conferência de 1 página, a reserva, o PDF, o envio pelo Gmail e a atualização da fila.
+
+![Workflow do currículo no n8n](docs/workflow-curriculo.png)
+
 ## Estrutura
 
 ```
