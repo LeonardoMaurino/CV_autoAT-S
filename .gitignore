@@ -2,3 +2,9 @@
 .env
 *.tar
 backup/
+
+# ponte do Claude: segredos e log ficam só no seu PC
+ponte/ponte.config.json
+ponte/mcp.json
+ponte/ponte.log
+curriculo-base.json

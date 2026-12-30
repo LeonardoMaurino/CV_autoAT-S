@@ -1,0 +1,10 @@
+{
+  "porta": 8787,
+  "segredo": "troque-por-um-texto-aleatorio-grande",
+  "mcp": {
+    "url": "http://localhost:5678/mcp/cv-autoats-curriculo",
+    "token": "o mesmo token da credencial 'MCP do currículo' no n8n"
+  },
+  "modelo": "sonnet",
+  "limiteMinutos": 10
+}

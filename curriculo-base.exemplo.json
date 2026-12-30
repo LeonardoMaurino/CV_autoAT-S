@@ -1,0 +1,54 @@
+{
+  "_nota": "Formato do currículo base MESTRE (copie para curriculo-base.json, fora do repositório, e preencha com o SEU currículo completo). Chaves que começam com _ são só anotações: o Claude não vê. Guarde aqui muito material verdadeiro: o Claude escolhe, por vaga, o que entra, em que ordem, com que redação e com quais termos, e o n8n só deixa passar o que este arquivo sustenta. 'termos' guarda os nomes equivalentes ('equivale': como a vaga pode escrever), onde você usou ('onde': ids das experiências e projetos) e o 'nivel': 'usei' ou 'estudo' (estudo = ainda não usei: só entra na linha 'Em estudo'). Nos projetos, 'papel' e 'cuidados' dizem como você quer ser descrito (o Claude segue; o código não confere), e 'codigo' e 'cliente' são anotações privadas que nunca vão para o currículo.",
+  "nome": "Seu Nome",
+  "titulo": "Desenvolvedor(a) Python",
+  "titulos": ["Desenvolvedor(a) Python", "Analista de Dados"],
+  "contato": ["Cidade, UF", "+55 (11) 90000-0000", "voce@email.com"],
+  "links": ["linkedin.com/in/seu-usuario", "github.com/seu-usuario"],
+  "resumo": "Escreva aqui o seu resumo completo. O Claude reescreve este texto para cada vaga, mas só pode usar o que estiver neste arquivo.",
+  "competencias": [
+    { "id": "linguagens", "rotulo": "Linguagens", "itens": ["Python (Pandas, NumPy)", "SQL"] },
+    { "id": "ferramentas", "rotulo": "Ferramentas", "itens": ["Git", "Docker (Compose)"] },
+    { "id": "idiomas", "rotulo": "Idiomas", "itens": ["Português (nativo)", "Inglês (intermediário)"] }
+  ],
+  "experiencias": [
+    {
+      "id": "empresa1",
+      "cargo": "Desenvolvedor(a)",
+      "empresa": "Empresa",
+      "periodo": "2024 - Atual",
+      "itens": [
+        "O que você fez, um tópico por linha.",
+        "Outro tópico."
+      ]
+    }
+  ],
+  "formacao": [
+    { "curso": "Bacharelado em ...", "instituicao": "Universidade", "periodo": "2020 - 2024" }
+  ],
+  "projetos": [
+    {
+      "id": "projeto1",
+      "codigo": "P001",
+      "cliente": "Nome do cliente (anotação privada: nunca vai para o currículo)",
+      "papel": "desenvolvi",
+      "cuidados": "(opcional) O que o Claude NÃO pode dizer deste projeto, por exemplo: 'em desenvolvimento, sem uso em produção' ou 'participei, não construí sozinho'.",
+      "nome": "Projeto",
+      "detalhe": "Projeto pessoal",
+      "periodo": "2025",
+      "itens": [
+        "O que o projeto faz.",
+        "Rodei em Docker."
+      ]
+    }
+  ],
+  "cursos": [
+    { "rotulo": "Plataforma", "texto": "Curso 1; Curso 2" }
+  ],
+  "termos": [
+    { "nome": "Python", "equivale": [], "nivel": "usei", "onde": ["empresa1", "projeto1"] },
+    { "nome": "Docker", "equivale": ["containers", "conteinerização"], "nivel": "usei", "onde": ["projeto1"] },
+    { "nome": "Kubernetes", "equivale": [], "nivel": "estudo", "onde": [] }
+  ],
+  "palavras_extras": []
+}

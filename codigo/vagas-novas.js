@@ -22,15 +22,43 @@ for (const [id, quando] of Object.entries(vistas)) {
   if (agora - quando > TRINTA_DIAS) delete vistas[id];
 }
 
+// Os posts de vaga (só em algumas rodadas) e as vagas do GitHub chegam juntos pelo nó "Vagas do GitHub"
+// e entram depois das vagas do LinkedIn, dentro do mesmo limite.
+// Post não passa pelo filtro de data: o ator só devolve post que ainda não tinha mandado.
+// (nas rodadas do Indeed, o nó "Vagas do Indeed" junta as dele aos extras)
+// (na ordem do fluxo: GitHub, remotas, Gupy e Indeed; o último que rodou já traz os extras dos anteriores)
+const juntou = ['Vagas do Indeed', 'Vagas da Gupy', 'Vagas remotas', 'Vagas do GitHub'].find((n) => $(n).isExecuted);
+const extras = juntou ? $(juntou).first().json.extras ?? [] : [];
+const itens = [
+  ...$input.all().map((item, i) => ({ json: item.json, pairedItem: { item: i } })),
+  ...extras.map((json) => ({ json, pairedItem: { item: 0 } })),
+];
+
+// As vagas remotas, da Gupy e do Indeed só chegam nas rodadas dos horários do Config e já vêm limitadas pelo "maxPorRodada" de
+// cada uma, então não entram na conta do limite da rodada (senão elas é que ficariam de fora, atrás das do LinkedIn: no primeiro
+// teste real as remotas ocuparam as vagas e a Gupy não entrou; e o Indeed coletava ~58 por passada pra mostrar ~10).
+const COM_LIMITE_PROPRIO = ['remoto', 'gupy', 'indeed'];
+let contadas = 0; // vagas da rodada que contam no limite (as de limite próprio não contam)
 const novas = [];
-$input.all().forEach((item, i) => {
+itens.forEach((item) => {
   const id = String(item.json.id ?? String(item.json.link ?? '').split('?')[0]);
   const postada = String(item.json.postedAt ?? '');
   // se a data vier num formato inesperado, não descarta (melhor uma vaga a mais que zero vagas)
-  const antiga = /^\d{4}-\d{2}-\d{2}/.test(postada) && postada.slice(0, 10) < desde;
-  if (novas.length >= maxVagas || !id || antiga || vistas[id]) return;
+  // posts, vagas remotas, da Gupy e do Indeed já chegam filtrados por data (o Indeed pede só as das últimas 24 h) e só aparecem
+  // uma vez, então não passam pelo filtro de hoje/ontem (que cortava as postadas ontem à noite)
+  const antiga = !['post', 'remoto', 'gupy', 'indeed'].includes(item.json.fonte) && /^\d{4}-\d{2}-\d{2}/.test(postada) && postada.slice(0, 10) < desde;
+  // a mesma vaga às vezes vem com 2 IDs no LinkedIn: título + empresa também contam como "já vista"
+  const simplifica = (s) => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const titulo = simplifica(item.json.title);
+  const empresa = simplifica(item.json.companyName);
+  // sem empresa não dá pra comparar: "Desenvolvedor Python|" juntaria vagas de empresas diferentes
+  const igual = titulo && empresa && `${titulo}|${empresa}`;
+  const limitePropio = COM_LIMITE_PROPRIO.includes(item.json.fonte);
+  if ((!limitePropio && contadas >= maxVagas) || !id || antiga || vistas[id] || (igual && vistas[igual])) return;
   vistas[id] = agora;
-  novas.push({ json: item.json, pairedItem: { item: i } });
+  if (igual) vistas[igual] = agora;
+  if (!limitePropio) contadas += 1;
+  novas.push(item);
 });
 
 memoria.vagasVistas = vistas;

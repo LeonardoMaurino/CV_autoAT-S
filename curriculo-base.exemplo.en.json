@@ -1,0 +1,54 @@
+{
+  "_nota": "English version of the MASTER base resume (same ids as the Portuguese file). Optional: a job in English without it uses the Portuguese one. Keys that start with _ are notes only. 'papel' and 'cuidados' stay in Portuguese here because the owner writes them for Claude.",
+  "idioma": "en",
+  "nome": "Your Name",
+  "titulo": "Python Developer",
+  "titulos": ["Python Developer", "Data Analyst"],
+  "contato": ["City, State, Country", "+00 (00) 00000-0000", "you@email.com"],
+  "links": ["linkedin.com/in/your-user", "github.com/your-user"],
+  "resumo": "Write your full summary here, in English. Claude rewrites this text for each job, but it can only use what is in this file.",
+  "competencias": [
+    { "id": "linguagens", "rotulo": "Programming languages", "itens": ["Python (Pandas, NumPy)", "SQL"] },
+    { "id": "ferramentas", "rotulo": "Tools", "itens": ["Git", "Docker (Compose)"] },
+    { "id": "idiomas", "rotulo": "Spoken languages", "itens": ["Portuguese (native)", "English (intermediate)"] }
+  ],
+  "experiencias": [
+    {
+      "id": "empresa1",
+      "cargo": "Developer",
+      "empresa": "Company",
+      "periodo": "2024 - Present",
+      "itens": [
+        "What you did, one bullet per line.",
+        "Another bullet."
+      ]
+    }
+  ],
+  "formacao": [
+    { "curso": "Bachelor's Degree in ...", "instituicao": "University", "periodo": "2020 - 2024" }
+  ],
+  "projetos": [
+    {
+      "id": "projeto1",
+      "codigo": "P001",
+      "cliente": "Client name (private note: never goes in the resume)",
+      "papel": "desenvolvi",
+      "nome": "Project",
+      "detalhe": "Personal project",
+      "periodo": "2025",
+      "itens": [
+        "What the project does.",
+        "I ran it in Docker."
+      ]
+    }
+  ],
+  "cursos": [
+    { "rotulo": "Platform", "texto": "Course 1; Course 2" }
+  ],
+  "termos": [
+    { "nome": "Python", "equivale": [], "nivel": "usei", "onde": ["empresa1", "projeto1"] },
+    { "nome": "Docker", "equivale": ["containers", "containerization"], "nivel": "usei", "onde": ["projeto1"] },
+    { "nome": "Kubernetes", "equivale": [], "nivel": "estudo", "onde": [] }
+  ],
+  "palavras_extras": []
+}
